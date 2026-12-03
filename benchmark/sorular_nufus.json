@@ -49,5 +49,13 @@
     "tur": "sozluk",
     "zorluk": "orta",
     "hedef_tuzak": "T07"
+  },
+  {
+    "id": "nufus_007",
+    "soru": "2025 yılında nüfusu 1 milyonun üzerinde olan kaç il vardır?",
+    "altin_cevap": 24,
+    "tur": "sayi",
+    "zorluk": "kolay",
+    "hedef_tuzak": "T03"
   }
 ]

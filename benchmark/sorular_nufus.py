@@ -29,6 +29,10 @@ sorular = [
      "altin_cevap": {"il": df.loc[df["hiz_2024_2025"].idxmax(), "il"],
                      "deger": round(float(df["hiz_2024_2025"].max()), 2)},
      "tur": "sozluk", "zorluk": "orta", "hedef_tuzak": "T07"},
+     {"id": "nufus_007",
+      "soru":"2025 yılında nüfusu 1 milyonun üzerinde olan kaç il vardır?",
+      "altin_cevap":int((df["toplam_2025"]>1000000).sum()),
+      "tur":"sayi", "zorluk":"kolay","hedef_tuzak":"T03"},
 ]
 
 with open("benchmark/sorular_nufus.json", "w", encoding="utf-8") as f:
