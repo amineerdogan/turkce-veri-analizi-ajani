@@ -5,3 +5,5 @@ plotly
 openpyxl
 xlrd
 jupyter
+google-genai
+python-dotenv
