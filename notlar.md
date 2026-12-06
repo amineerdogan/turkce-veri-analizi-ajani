@@ -23,6 +23,9 @@ Kaynak: TUIK, illere gore il/ilce merkezi, belde/koy nufusu ve yillik nufus arti
 ## Gözlem 1: nufus_002 (ortalama nüfus), gemini-3.5-flash-lite, 6 Aralık 2026
 - Modelin cevabı:1.047.606,99
 - Altın cevap:1.062.866,27
-- Ne oldu:
-- Hata türü (görünür mü, sessiz mi?):
-- Düzeltme döngüsü yakalar mıydı? Neden?
+- Ne oldu: skiprows=4 kullanıldı ama header=None yazılmadı; pandas Toplam-Total
+  satırını sütun adı yaptı. Model bunu fark etmeden iloc[1:] ile ilk satırı attı,
+  ama atılan satır Adana'ydı. Ortalama 81 yerine 80 il üzerinden hesaplandı.
+- Hata türü (görünür mü, sessiz mi?): sessiz
+- Düzeltme döngüsü yakalar mıydı? Neden? Yakalamazdı, çünkü kod hatasız çalıştı.
+- Yeni hata türü: başlık satırının yanlış yorumlanması sonucu satır kayması
