@@ -19,3 +19,10 @@ Kaynak: TUIK, illere gore il/ilce merkezi, belde/koy nufusu ve yillik nufus arti
 - T09 bos ayrac sutunlari
 
 - T06 GUNCELLEME: '-' degeri 30 buyuksehirde belde/koy yok demek (fiilen 0). Dogrulama: belde/koy toplami 5536693 = dosyadaki Toplam satiri. Dipnot 'Bilgi yoktur' yaniltici.
+
+## Gözlem 1: nufus_002 (ortalama nüfus), gemini-3.5-flash-lite, 6 Aralık 2026
+- Modelin cevabı:1.047.606,99
+- Altın cevap:1.062.866,27
+- Ne oldu:
+- Hata türü (görünür mü, sessiz mi?):
+- Düzeltme döngüsü yakalar mıydı? Neden?
