@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 import time
 import pandas as pd
 from dotenv import load_dotenv
@@ -20,7 +23,6 @@ def kodu_ayikla(metin):
     return metin[baslangic:bitis].strip()
 
 
-# YENİ: Sunucu hatasında bekleyip tekrar deneyen fonksiyon
 def modele_sor(istemci, istem, en_fazla_deneme=4):
     for deneme in range(1, en_fazla_deneme + 1):
         try:
@@ -30,6 +32,26 @@ def modele_sor(istemci, istem, en_fazla_deneme=4):
             print(f"Sunucu yoğun ({deneme}. deneme). 30 saniye bekleniyor...")
             time.sleep(30)
     raise RuntimeError("Model yanıt vermedi. Daha sonra tekrar deneyin.")
+
+
+# YENİ: Kodu ayrı bir süreçte, süre sınırıyla çalıştıran fonksiyon
+def kodu_calistir(kod, sure_siniri=30):
+    ortam = dict(os.environ, PYTHONUTF8="1")
+    ortam.pop("GEMINI_API_KEY", None)
+    try:
+        sonuc = subprocess.run(
+            [sys.executable, "-c", kod],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=sure_siniri,
+            env=ortam,
+        )
+    except subprocess.TimeoutExpired:
+        return "", f"Süre aşımı: kod {sure_siniri} saniyede bitmedi."
+    if sonuc.returncode == 0:
+        return sonuc.stdout, None
+    return sonuc.stdout, sonuc.stderr
 
 
 # 1. Soruyu JSON dosyasından al
@@ -55,7 +77,7 @@ Kodu tek bir python kod bloğu içinde ver ve sonucu print() ile yazdır."""
 print("===== MODELE GİDEN İSTEM =====")
 print(istem)
 
-# 4. Modele gönder ve cevabı yazdır (YENİ: modele_sor fonksiyonu kullanılıyor)
+# 4. Modele gönder ve cevabı yazdır
 load_dotenv()
 istemci = genai.Client()
 cevap_metni = modele_sor(istemci, istem)
@@ -67,3 +89,14 @@ print(cevap_metni)
 kod = kodu_ayikla(cevap_metni)
 print("===== AYIKLANAN KOD =====")
 print(kod)
+
+# 6. YENİ: Ayıklanan kodu çalıştır ve sonucu altın cevapla yan yana göster
+cikti, hata = kodu_calistir(kod)
+print("===== ÇALIŞTIRMA SONUCU =====")
+if hata is None:
+    print("Kod hatasız çalıştı. Çıktı:")
+    print(cikti)
+else:
+    print("Kod hata verdi:")
+    print(hata)
+print("Altın cevap:", sorular[1]["altin_cevap"])

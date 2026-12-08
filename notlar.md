@@ -48,3 +48,13 @@ Kaynak: TUIK, illere gore il/ilce merkezi, belde/koy nufusu ve yillik nufus arti
   tekrarlanmalı.
 - Açık soru: Kod hata vermese bile sonuç nan ya da boş çıkarsa ajan bunu
   hata saymalı mı? Saymalıysa hangi yapılandırmanın parçası olmalı?
+## Gözlem 3: nufus_002 (ortalama nüfus), gemini-3.5-flash-lite, 8 Aralık 2026
+- Modelin cevabı: 1062866.2716 (doğru)
+- Altın cevap: 1.062.866,27
+- Ne oldu: Kod ilk kez program tarafından otomatik çalıştırıldı. Model Gözlem 1'deki
+  gibi skiprows=4 kullandı ve header=None yazmadı; Toplam satırı yine sütun adı oldu.
+  Ancak bu sefer iloc[1:] yerine "Toplam" içeren satırları filtreledi; hiçbir il
+  atılmadı ve cevap doğru çıktı.
+- Not: Cevap doğru ama gerekçe yanlış. Model hâlâ ilk satırın Toplam olduğunu sanıyor
+  ve yazdığı filtre hiçbir satırı etkilemiyor.
+- Gözlem 1–3 özeti: Aynı soru, istem ve modelle 3 denemede 1 doğru, 2 sessiz hata.
