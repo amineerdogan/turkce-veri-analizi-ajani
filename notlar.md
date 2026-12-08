@@ -58,3 +58,14 @@ Kaynak: TUIK, illere gore il/ilce merkezi, belde/koy nufusu ve yillik nufus arti
 - Not: Cevap doğru ama gerekçe yanlış. Model hâlâ ilk satırın Toplam olduğunu sanıyor
   ve yazdığı filtre hiçbir satırı etkilemiyor.
 - Gözlem 1–3 özeti: Aynı soru, istem ve modelle 3 denemede 1 doğru, 2 sessiz hata.
+
+## Gözlem 4: nufus_004 (belde/köy nüfusu en yüksek il), gemini-3.5-flash-lite, k=3, 8 Aralık 2026
+- Sonuç: 2 denemede doğru (Afyonkarahisar)
+- 1. deneme: ValueError: attempt to get argmax of an empty sequence (24. satır, idxmax).
+  Filtrelemeden sonra tablo boş kalmış. Kodun tamamı kaydedilmediği için nedeni kesin değil.
+- 2. deneme: Hata iletisi ve hatalı satır geri verildi; model kodu düzeltti, cevap doğru.
+- Önem: Düzeltme döngüsünün gerçek modelle ilk başarılı örneği (H1).
+- Gözlem 2 ile karşılaştırma: Boş tablo sorunu mean() ile sessiz (nan), idxmax() ile
+  görünür (ValueError) oluyor. Hatanın sessiz mi görünür mü olacağını kullanılan işlem de belirliyor.
+- Eksik: Denemelerin kodu dosyaya kaydedilmiyor → kayıt adımı gerekli.
+- Açık soru: Model cevabı cümle içinde yazıyor; puanlama için ya istem ya da karşılaştırma yöntemi belirlenmeli.
