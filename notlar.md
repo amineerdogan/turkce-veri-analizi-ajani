@@ -29,3 +29,22 @@ Kaynak: TUIK, illere gore il/ilce merkezi, belde/koy nufusu ve yillik nufus arti
 - Hata türü (görünür mü, sessiz mi?): sessiz
 - Düzeltme döngüsü yakalar mıydı? Neden? Yakalamazdı, çünkü kod hatasız çalıştı.
 - Yeni hata türü: başlık satırının yanlış yorumlanması sonucu satır kayması
+
+## Gözlem 2: nufus_002 (ortalama nüfus), gemini-3.5-flash-lite, 8 Aralık 2026
+- Modelin cevabı: nan
+- Altın cevap: 1.062.866,27
+- Ne oldu: Model header=None kullandı ve iloc[5:] ile Toplam satırını doğru
+  şekilde dışarıda bıraktı; dipnotları da dropna ile temizledi. Ancak 2025
+  nüfusunu 2. sütun yerine boş olan 3. sütundan aldı. Sütundaki bütün değerler
+  NaN olduğu için dropna sonrası hiç satır kalmadı ve ortalama nan çıktı.
+  [0, 2] yazılsaydı cevap tam olarak doğru olacaktı.
+- Hata türü (görünür mü, sessiz mi?): sessiz (kod hata vermeden çalıştı),
+  ancak sonuç nan olduğu için insan gözüyle kolay fark ediliyor
+- Düzeltme döngüsü yakalar mıydı? Neden? Yakalamazdı, çünkü kod hata
+  mesajı üretmedi.
+- İlgili tuzak: T09 (boş ayraç sütunları)
+- Gözlem 1 ile karşılaştırma: Aynı soru, istem ve modelle farklı bir kod
+  üretildi ve farklı bir hata yapıldı. Her soru deneylerde birkaç kez
+  tekrarlanmalı.
+- Açık soru: Kod hata vermese bile sonuç nan ya da boş çıkarsa ajan bunu
+  hata saymalı mı? Saymalıysa hangi yapılandırmanın parçası olmalı?
