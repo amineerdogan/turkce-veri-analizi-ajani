@@ -4,6 +4,8 @@ import re
 import subprocess
 import sys
 import time
+from datetime import datetime
+
 import pandas as pd
 from dotenv import load_dotenv
 from google import genai
@@ -11,9 +13,10 @@ from google.genai import errors
 
 DOSYA = "data/raw/nufus_il.xls"
 SORU_DOSYASI = "benchmark/sorular_nufus.json"
+KAYIT_DOSYASI = "logs/denemeler.jsonl"
 MODEL = "gemini-3.5-flash-lite"
-SORU_NO = 3   # 0'dan sayılır: 3 = 4. soru (belde/köy nüfusu en yüksek il)
-K = 3         # en fazla düzeltme hakkı
+K = 3                  # en fazla düzeltme hakkı
+SORULAR_ARASI_BEKLEME = 5  # saniye; dakikalık kotaya takılmamak için
 
 
 def kodu_ayikla(metin):
@@ -27,14 +30,27 @@ def kodu_ayikla(metin):
     return metin[baslangic:bitis].strip()
 
 
+# DEĞİŞTİ: Artık metinle birlikte token sayılarını da döndürüyor; 429 hatasında da bekliyor
 def modele_sor(istemci, istem, en_fazla_deneme=4):
     for deneme in range(1, en_fazla_deneme + 1):
         try:
             cevap = istemci.models.generate_content(model=MODEL, contents=istem)
-            return cevap.text
+            kullanim = cevap.usage_metadata
+            token = {
+                "girdi": kullanim.prompt_token_count if kullanim else None,
+                "cikti": kullanim.candidates_token_count if kullanim else None,
+                "toplam": kullanim.total_token_count if kullanim else None,
+            }
+            return cevap.text or "", token
         except errors.ServerError:
-            print(f"Sunucu yoğun ({deneme}. deneme). 30 saniye bekleniyor...")
+            print(f"  Sunucu yoğun ({deneme}. deneme). 30 saniye bekleniyor...")
             time.sleep(30)
+        except errors.ClientError as hata:
+            if hata.code == 429:
+                print(f"  Kota sınırı ({deneme}. deneme). 60 saniye bekleniyor...")
+                time.sleep(60)
+            else:
+                raise
     raise RuntimeError("Model yanıt vermedi. Daha sonra tekrar deneyin.")
 
 
@@ -57,7 +73,6 @@ def kodu_calistir(kod, sure_siniri=30):
     return sonuc.stdout, sonuc.stderr
 
 
-# YENİ: Traceback'ten hata iletisini ve hatalı satırı çıkarır
 def hatali_satiri_bul(kod, hata):
     satirlar = [s for s in hata.strip().splitlines() if s.strip()]
     hata_iletisi = satirlar[-1] if satirlar else hata
@@ -83,7 +98,6 @@ Dosyanın ilk 8 satırı:
 Kodu tek bir python kod bloğu içinde ver ve sonucu print() ile yazdır."""
 
 
-# YENİ: Hata sonrası modele gönderilecek istem
 def duzeltme_istemi(soru, onizleme, kod, hata_iletisi, hatali_satir):
     return f"""Aşağıdaki soruyu cevaplamak için yazdığın kod çalışırken hata verdi.
 
@@ -107,44 +121,74 @@ Hataya yol açan satır:
 Kodu düzelt. Düzeltilmiş kodun tamamını tek bir python kod bloğu içinde ver ve sonucu print() ile yazdır."""
 
 
-# YENİ: Düzeltme döngüsü
+# DEĞİŞTİ: Her denemenin token sayısını da kaydediyor
 def ajan(istemci, soru, onizleme, k):
     kayitlar = []
     istem = ilk_istem(soru, onizleme)
     for deneme in range(k + 1):
-        print(f"\n===== {deneme + 1}. DENEME =====")
-        cevap_metni = modele_sor(istemci, istem)
+        print(f"  {deneme + 1}. deneme...", end=" ")
+        cevap_metni, token = modele_sor(istemci, istem)
         kod = kodu_ayikla(cevap_metni)
         cikti, hata = kodu_calistir(kod)
-        kayitlar.append({"deneme": deneme + 1, "kod": kod, "cikti": cikti, "hata": hata})
+        kayitlar.append({"deneme": deneme + 1, "kod": kod, "cikti": cikti,
+                         "hata": hata, "token": token})
 
         if hata is None:
-            print("Kod hatasız çalıştı. Çıktı:", cikti.strip())
+            print("hatasız çalıştı.")
             return cikti, kayitlar
 
         hata_iletisi, hatali_satir = hatali_satiri_bul(kod, hata)
-        print("Kod hata verdi:", hata_iletisi)
-        print("Hatalı satır:", hatali_satir)
+        print("hata:", hata_iletisi)
         istem = duzeltme_istemi(soru, onizleme, kod, hata_iletisi, hatali_satir)
 
-    print(f"\n{k} düzeltme hakkı bitti; kod hâlâ hata veriyor.")
+    print(f"  {k} düzeltme hakkı bitti; kod hâlâ hata veriyor.")
     return None, kayitlar
 
 
-if __name__ == "__main__":
+# YENİ: Denemeleri kayıt dosyasına ekler (her deneme bir satır)
+def kaydet(kayitlar, soru_kaydi, calisma_id, k):
+    os.makedirs(os.path.dirname(KAYIT_DOSYASI), exist_ok=True)
+    with open(KAYIT_DOSYASI, "a", encoding="utf-8") as f:
+        for kayit in kayitlar:
+            satir = {
+                "calisma_id": calisma_id,
+                "zaman": datetime.now().isoformat(timespec="seconds"),
+                "soru_id": soru_kaydi["id"],
+                "model": MODEL,
+                "k": k,
+                **kayit,
+            }
+            f.write(json.dumps(satir, ensure_ascii=False) + "\n")
+
+
+# YENİ: Bütün soruları sırayla çalıştırır ve özet tablo yazar
+def tum_sorulari_calistir(istemci, k):
     with open(SORU_DOSYASI, encoding="utf-8") as f:
         sorular = json.load(f)
-    secilen = sorular[SORU_NO]
-
     onizleme = pd.read_excel(DOSYA, header=None, nrows=8).to_string()
+    calisma_id = datetime.now().strftime("%Y%m%d-%H%M%S")
+    print(f"Çalışma: {calisma_id} | model: {MODEL} | k = {k} | {len(sorular)} soru\n")
 
-    load_dotenv()
-    istemci = genai.Client()
-
-    print("Soru:", secilen["soru"])
-    cikti, kayitlar = ajan(istemci, secilen["soru"], onizleme, K)
+    ozet = []
+    for soru_kaydi in sorular:
+        print(f"[{soru_kaydi['id']}] {soru_kaydi['soru']}")
+        cikti, kayitlar = ajan(istemci, soru_kaydi["soru"], onizleme, k)
+        kaydet(kayitlar, soru_kaydi, calisma_id, k)
+        ozet.append({
+            "soru_id": soru_kaydi["id"],
+            "deneme_sayisi": len(kayitlar),
+            "durum": "çalıştı" if cikti is not None else "hata",
+            "son_cikti": (cikti or "").strip().replace("\n", " ")[:60],
+            "altin_cevap": soru_kaydi["altin_cevap"],
+        })
+        time.sleep(SORULAR_ARASI_BEKLEME)
 
     print("\n===== ÖZET =====")
-    print("Deneme sayısı:", len(kayitlar))
-    print("Son çıktı:", cikti.strip() if cikti else "(yok)")
-    print("Altın cevap:", secilen["altin_cevap"])
+    print(pd.DataFrame(ozet).to_string(index=False))
+    print(f"\nTüm denemeler kaydedildi: {KAYIT_DOSYASI}")
+
+
+if __name__ == "__main__":
+    load_dotenv()
+    istemci = genai.Client()
+    tum_sorulari_calistir(istemci, K)
