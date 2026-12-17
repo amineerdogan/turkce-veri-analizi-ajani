@@ -69,3 +69,15 @@ Kaynak: TUIK, illere gore il/ilce merkezi, belde/koy nufusu ve yillik nufus arti
   görünür (ValueError) oluyor. Hatanın sessiz mi görünür mü olacağını kullanılan işlem de belirliyor.
 - Eksik: Denemelerin kodu dosyaya kaydedilmiyor → kayıt adımı gerekli.
 - Açık soru: Model cevabı cümle içinde yazıyor; puanlama için ya istem ya da karşılaştırma yöntemi belirlenmeli.
+
+## Deney 1: 7 nüfus sorusu, gemini-3.5-flash-lite, k=3, 17 Aralık 2026 (calisma_id: 20261217-100841)
+- Sonuç: 5/7 doğru, 2/7 sessiz hata. 8 model çağrısı, 9.708 token.
+- nufus_002 (yanlış): skiprows=4 ile Toplam satırı başlık oldu. Model başlığı temizlemek için
+  str.contains("Toplam-Total|İl", case=False) filtresi yazdı; "il" içeren Bilecik ve Kilis de silindi.
+  Yeni hata türü: başlık temizleme filtresinin veriyi de yakalaması (Türkçe İ/i eşleşmesi).
+- nufus_007 (yanlış): skiprows=5 ile Adana satırı başlık oldu, 24 yerine 23. 1. denemede SyntaxError
+  vardı; düzeltmede yalnızca yazım hataları giderildi, skiprows hatası kaldı.
+  → Döngü görünür hatayı düzeltti, aynı koddaki sessiz hatayı kaçırdı.
+- nufus_006 (doğru): Model artış hızını "binde" olarak doğru yazdı (T07'ye düşmedi).
+- nufus_004: Önceki iki çalıştırmada ilk denemede hata veren soru bu sefer ilk denemede doğru.
+- Genel: İki sessiz hata da çok satırlı başlıkların temizlenmesi sırasında oluştu.
